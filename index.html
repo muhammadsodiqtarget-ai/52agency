@@ -810,9 +810,9 @@ src="https://www.facebook.com/tr?id=2308628326209975&ev=PageView&noscript=1"
   const phoneInput = document.getElementById('phone');
   phoneInput.addEventListener('focus', () => { if (!phoneInput.value) phoneInput.value = '+998 '; });
 
-  // form submit (placeholder — wire to real endpoint/CRM)
-  const TG_BOT_TOKEN = '8667002848:AAGxce-Fn2HF0aChIY0feojRyyT15yMgDzQ';
-  const TG_ADMIN_ID = '5244281514';
+  // form submit -> Google Apps Script (Sheets + Telegram guruh)
+  // Apps Script deploy qilgach chiqadigan "web app" URL'ini shu yerga qo'ying:
+  const LEAD_ENDPOINT = 'https://script.google.com/macros/s/AKfycbxR_seT6jEZ9M7Cw571GuL5SJCw-JL3wHM2fmaCa6h_E-94LujYLONFiCDroh8wWLqc/exec';
   document.getElementById('leadForm').addEventListener('submit', async function(e){
     e.preventDefault();
     const btn = this.querySelector('.form-submit');
@@ -820,33 +820,26 @@ src="https://www.facebook.com/tr?id=2308628326209975&ev=PageView&noscript=1"
     btn.innerHTML = '<span class="spinner"></span> Yuborilmoqda...';
     btn.disabled = true;
 
-    const name = document.getElementById('name').value.trim();
-    const phone = document.getElementById('phone').value.trim();
-    const company = document.getElementById('company').value.trim() || '—';
-    const niche = document.getElementById('niche').value.trim();
-    const budget = document.getElementById('budget').value;
-    const tarif = (document.querySelector('input[name="tarif"]:checked') || {}).value || '—';
-
-    const text = `🎯 *Yangi lid — Target landing*\n\n` +
-      `👤 Ism: ${name}\n` +
-      `📞 Telefon: ${phone}\n` +
-      `🏢 Kompaniya: ${company}\n` +
-      `💼 Soha: ${niche}\n` +
-      `💰 Byudjet: ${budget}\n` +
-      `📋 Tarif: ${tarif}`;
+    const payload = {
+      name: document.getElementById('name').value.trim(),
+      phone: document.getElementById('phone').value.trim(),
+      company: document.getElementById('company').value.trim() || '—',
+      niche: document.getElementById('niche').value.trim(),
+      budget: document.getElementById('budget').value,
+      tarif: (document.querySelector('input[name="tarif"]:checked') || {}).value || '—'
+    };
 
     try {
-      const res = await fetch(`https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage`, {
+      // no-cors: Apps Script javob sarlavhalarini bermaydi, shuning uchun javobni "o'qimaymiz",
+      // faqat yuboramiz. Xatolik faqat tarmoq uzilsa yuz beradi.
+      await fetch(LEAD_ENDPOINT, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: TG_ADMIN_ID, text: text, parse_mode: 'Markdown' })
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
       });
-      if (!res.ok) throw new Error('Telegram API error');
-      // Lead fires here too (covers users who don't reach the thanks page)
       if (typeof fbq === 'function') fbq('track', 'Lead');
-      // send them to the dedicated thank-you page (second Lead signal + clean UX)
       window.location.href = 'rahmat.html';
-      if (typeof fbq === 'function') fbq('track', 'Lead');
     } catch (err) {
       btn.innerHTML = originalBtn;
       btn.disabled = false;
